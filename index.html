@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patrones de Tejido EMI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sage:#7a9e8e; --sage-light:#b8d4c8; --sage-pale:#e8f2ed; --sage-dark:#3d6b5a;
+    --linen:#f7f3ee; --linen-dark:#ede7dd;
+    --ink:#1e2820; --ink-muted:#4a5c51; --ink-faint:#8a9e92;
+    --radius-sm:4px; --radius-md:10px; --radius-lg:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;background:var(--linen);color:var(--ink);min-height:100vh;}
+
+  /* Header */
+  .site-header{background:var(--ink);padding:1.5rem 2rem 1rem;position:sticky;top:0;z-index:100;}
+  .site-header h1{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;color:#e8f2ed;display:flex;align-items:center;gap:8px;}
+  .site-header h1 em{font-size:0.95rem;color:#8a9e92;font-style:italic;font-weight:400;margin-left:4px;}
+  .filter-row{display:flex;gap:7px;margin-top:.9rem;flex-wrap:wrap;}
+  .filter-btn{padding:4px 13px;border-radius:20px;font-size:11.5px;font-family:'Inter',sans-serif;font-weight:500;border:1px solid #3a4a3f;background:transparent;color:#8a9e92;cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.04em;}
+  .filter-btn.active,.filter-btn:hover{background:var(--sage);border-color:var(--sage);color:#fff;}
+
+  /* Grid */
+  .patterns-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.5rem;padding:2rem;max-width:1300px;margin:0 auto;}
+
+  /* Card */
+  .card{background:#fff;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--linen-dark);transition:transform .2s,box-shadow .2s;}
+  .card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(30,40,32,.1);}
+
+  /* Preview */
+  .card-preview{height:155px;position:relative;overflow:hidden;}
+  .card-preview svg{width:100%;height:100%;}
+  .level-badge{position:absolute;top:9px;right:9px;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;}
+  .level-1{background:#e3f4ec;color:#2d6e4a;} .level-2{background:#fff3cd;color:#7a5000;} .level-3{background:#fde8e8;color:#8b2a2a;}
+  .fav-btn{position:absolute;top:9px;left:9px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.85);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:transform .15s;}
+  .fav-btn:hover{transform:scale(1.15);}
+  .fav-btn.active{color:#e05555;}
+
+  /* Body */
+  .card-body{padding:1rem 1.2rem 1.2rem;}
+  .card-title{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:600;color:var(--ink);margin-bottom:5px;}
+  .card-desc{font-size:12.5px;line-height:1.65;color:var(--ink-muted);margin-bottom:.8rem;}
+  .card-meta{display:flex;gap:8px;margin-bottom:.75rem;flex-wrap:wrap;}
+  .meta-chip{font-size:11.5px;color:var(--ink-faint);background:var(--linen);padding:3px 9px;border-radius:var(--radius-sm);}
+  .yarn-colors{display:flex;gap:5px;margin-bottom:.9rem;}
+  .swatch{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linen-dark);}
+
+  /* Accordion */
+  .accordion{border-top:1px solid var(--linen-dark);}
+  .acc-item{border-bottom:1px solid var(--linen-dark);}
+  .acc-header{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:11.5px;font-weight:500;color:var(--ink-muted);cursor:pointer;user-select:none;letter-spacing:.04em;text-transform:uppercase;}
+  .acc-chevron{width:13px;height:13px;transition:transform .2s;flex-shrink:0;stroke:var(--ink-faint);}
+  .acc-header.open .acc-chevron{transform:rotate(180deg);}
+  .acc-body{display:none;padding-bottom:10px;}
+  .acc-body.open{display:block;}
+
+  /* Schema */
+  .schema-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 4px;}
+  .schema-caption{font-size:11px;color:var(--ink-faint);text-align:center;}
+  .schema-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:4px;}
+  .schema-legend-item{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-muted);}
+
+  /* Instructions */
+  .inst-list{list-style:none;}
+  .inst-row{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--linen);align-items:flex-start;}
+  .inst-row:last-child{border-bottom:none;}
+  .inst-n{font-size:10px;font-weight:500;color:var(--sage-dark);background:var(--sage-pale);padding:2px 5px;border-radius:var(--radius-sm);min-width:28px;text-align:center;margin-top:2px;flex-shrink:0;}
+  .inst-t{font-size:12.5px;color:var(--ink-muted);line-height:1.55;}
+  .inst-t b{color:var(--ink);font-weight:500;}
+  .inst-note{margin-top:7px;font-size:11.5px;color:var(--sage-dark);background:var(--sage-pale);border-left:3px solid var(--sage);padding:6px 10px;}
+
+  /* Symbols */
+  .sym-grid{display:grid;grid-template-columns:34px 1fr;gap:5px 10px;align-items:center;}
+  .sym-box{width:30px;height:26px;background:var(--linen);border:1px solid var(--linen-dark);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--sage-dark);}
+  .sym-lbl{font-size:12px;color:var(--ink-muted);}
+
+  .empty-msg{grid-column:1/-1;text-align:center;padding:4rem;color:var(--ink-faint);font-size:14px;}
+
+  @media(max-width:600px){.patterns-grid{padding:1rem;gap:1rem;}.site-header{padding:1rem;}}
+  @media(prefers-reduced-motion:reduce){.card,.acc-chevron{transition:none;}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <h1>🧶 Patrones de Tejido <em>— colección Daniela Rubilar</em></h1>
+  <div class="filter-row">
+    <button class="filter-btn active" data-filter="all">Todos</button>
+    <button class="filter-btn" data-filter="1">Nivel 1</button>
+    <button class="filter-btn" data-filter="2">Nivel 2</button>
+    <button class="filter-btn" data-filter="3">Nivel 3</button>
+    <button class="filter-btn" data-filter="fav">⭐ Favoritos</button>
+  </div>
+</header>
+
+<main class="patterns-grid" id="grid"></main>
+
+<script>
+/* ═══════════════════════════════════════════════
+   SVG SCHEMA BUILDER
+   Each schema is built with precise grid cells,
+   row numbers, and stitch symbols matching the book.
+═══════════════════════════════════════════════ */
+
+const CELL = 18; // px per grid cell
+
+function svgSchema(opts) {
+  /*
+    opts = {
+      cols: number of stitch columns,
+      rows: number of row lines (from bottom=1),
+      cells: array of { c, r, type } — 0-indexed col, row from bottom
+        types: 'dot' (punto revés •), 'empty' (punto derecho, blank),
+               'inc' (▽ aumento triple), 'dec' (△ disminución 3pjr),
+               'yo' (○ hebra), 'ssk' (/ dsi), 'k2tog' (\ 2pjd),
+               'dbl-dec' (⋀ 3pjd central), 'inc-r' (right-leaning aumento)
+      rlHighlight: array of row numbers (1-based) that are DL (derecho de labor) — shaded
+      width: override total width
+      colorDL: shade color for DL rows
+    }
+    Returns SVG string
+  */
+  const {cols, rows, cells=[], rlHighlight=[], colorDL='#e8f2ed'} = opts;
+  const W = cols * CELL;
+  const H = rows * CELL;
+  const totalW = W + 28; // space for row numbers on right
+  const totalH = H + 14; // bottom label space
+
+  let out = `<svg viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg" style="max-width:${Math.min(totalW*2,340)}px;width:100%">`;
+
+  // DL row highlights
+  for (let r = 1; r <= rows; r++) {
+    if (rlHighlight.includes(r)) {
+      const y = H - r * CELL;
+      out += `<rect x="0" y="${y}" width="${W}" height="${CELL}" fill="${colorDL}"/>`;
+    }
+  }
+
+  // Grid lines
+  for (let c = 0; c <= cols; c++) {
+    out += `<line x1="${c*CELL}" y1="0" x2="${c*CELL}" y2="${H}" stroke="#b8c4bc" stroke-width="${c===0||c===cols?1:0.5}"/>`;
+  }
+  for (let r = 0; r <= rows; r++) {
+    out += `<line x1="0" y1="${r*CELL}" x2="${W}" y2="${r*CELL}" stroke="#b8c4bc" stroke-width="${r===0||r===rows?1:0.5}"/>`;
+  }
+
+  // Row numbers (right side, 1 = bottom)
+  for (let r = 1; r <= rows; r++) {
+    const y = H - (r-1)*CELL - CELL/2 + 4;
+    const isDL = rlHighlight.includes(r);
+    out += `<text x="${W+5}" y="${y}" font-size="10" font-family="Inter,sans-serif" fill="${isDL?'#3d6b5a':'#8a9e92'}" font-weight="${isDL?'500':'400'}">${r}</text>`;
+  }
+
+  // Stitch symbols
+  for (const cell of cells) {
+    const {c, r, type} = cell; // c=col 0-indexed from left, r=row 1-indexed from bottom
+    const cx = c * CELL + CELL/2;
+    const cy = H - (r-1)*CELL - CELL/2;
+    const x0 = c * CELL, y0 = H - r*CELL;
+
+    if (type === 'dot') {
+      // punto revés •
+      out += `<circle cx="${cx}" cy="${cy}" r="3" fill="#3d6b5a"/>`;
+    } else if (type === 'yo') {
+      // hebra ○
+      out += `<circle cx="${cx}" cy="${cy}" r="4" fill="none" stroke="#3d6b5a" stroke-width="1.5"/>`;
+    } else if (type === 'ssk') {
+      // / deslizar-deslizar-tejer (inclinación izquierda)
+      out += `<line x1="${x0+3}" y1="${y0+CELL-3}" x2="${x0+CELL-3}" y2="${y0+3}" stroke="#3d6b5a" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (type === 'k2tog') {
+      // \ 2 puntos juntos (inclinación derecha)
+      out += `<line x1="${x0+3}" y1="${y0+3}" x2="${x0+CELL-3}" y2="${y0+CELL-3}" stroke="#3d6b5a" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (type === 'dbl-dec') {
+      // ⋀ disminución doble central (dsi+2pjd o 3pjd)
+      out += `<polyline points="${x0+2},${y0+CELL-3} ${cx},${y0+3} ${x0+CELL-2},${y0+CELL-3}" fill="none" stroke="#3d6b5a" stroke-width="1.8" stroke-linejoin="round"/>`;
+    } else if (type === 'inc') {
+      // ▽ aumento triple (1d,1r,1d) en 1 pto
+      out += `<polyline points="${x0+2},${y0+3} ${cx},${y0+CELL-3} ${x0+CELL-2},${y0+3}" fill="none" stroke="#3d6b5a" stroke-width="1.8" stroke-linejoin="round"/>`;
+    } else if (type === 'dec') {
+      // △ disminución 3pjr
+      out += `<polyline points="${x0+2},${y0+CELL-3} ${cx},${y0+3} ${x0+CELL-2},${y0+CELL-3}" fill="#3d6b5a" stroke="none"/>`;
+      out += `<polyline points="${x0+2},${y0+CELL-3} ${cx},${y0+3} ${x0+CELL-2},${y0+CELL-3}" fill="none" stroke="#fff" stroke-width="0.5"/>`;
+    } else if (type === 'inc-r') {
+      // aumento derecho (aumD) — inclinación derecha con pequeña V
+      out += `<text x="${cx-4}" y="${cy+4}" font-size="11" font-family="serif" fill="#3d6b5a" font-weight="600">M</text>`;
+    } else if (type === 'cable-l') {
+      // cruce de cable a la izquierda
+      out += `<path d="M${x0+2},${y0+CELL-2} C${x0+2},${cy} ${x0+CELL-2},${cy} ${x0+CELL-2},${y0+2}" fill="none" stroke="#3d6b5a" stroke-width="2"/>`;
+    } else if (type === 'cable-r') {
+      out += `<path d="M${x0+CELL-2},${y0+CELL-2} C${x0+CELL-2},${cy} ${x0+2},${cy} ${x0+2},${y0+2}" fill="none" stroke="#3d6b5a" stroke-width="2"/>`;
+    } else if (type === 'brsl') {
+      // brioche slip — punto deslizado con hebra
+      out += `<line x1="${x0+4}" y1="${cy}" x2="${x0+CELL-4}" y2="${cy}" stroke="#3d6b5a" stroke-width="1.5"/>`;
+      out += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="none" stroke="#3d6b5a" stroke-width="1.5"/>`;
+    } else if (type === 'brk') {
+      // brioche knit
+      out += `<text x="${cx-4}" y="${cy+4}" font-size="10" font-family="serif" fill="#3d6b5a" font-weight="700">b</text>`;
+    }
+  }
+
+  out += `</svg>`;
+  return out;
+}
+
+/* ═══════════════════════════════════════════════
+   PATTERN DATA
+═══════════════════════════════════════════════ */
+
+// Helper to generate a row of dots or empties
+function row(r, dotCols, totalCols) {
+  return dotCols.map(c => ({c, r, type:'dot'}));
+}
+
+const patterns = [
+
+/* ── Nivel 1 ── */
+{
+  id:1, level:1, title:"Punto jersey liso",
+  desc:"El punto más básico y versátil. Hileras alternas de derecho y revés crean una tela lisa y uniforme, perfecta para prendas de bebé y ropa casual.",
+  multiple:"cualquier número de puntos",
+  colors:["#9FE1CB","#5DCAA5","#1D9E75"],
+  preview:"jersey",
+  schema: {
+    cols:6, rows:4,
+    rlHighlight:[1,3],
+    cells:[]  // jersey: DL=derecho (blank), RL=revés (blank) — sin símbolos
+  },
+  schemaCaption:"Múltiplo de cualquier cantidad",
+  schemaLegend:[
+    {sym:"□", label:"punto derecho (DL)"},
+    {sym:"■", label:"hilera del revés (RL)", shade:true},
+  ],
+  instructions:[
+    {n:"H1",t:"<b>(DL):</b> d hasta el final."},
+    {n:"H2",t:"<b>(RL):</b> r hasta el final."},
+  ],
+  note:"Estas 2 hileras forman el diseño.",
+  symbols:[]
+},
+
+{
+  id:2, level:1, title:"Punto musgo (garter)",
+  desc:"Todas las hileras en punto derecho crean una tela plana, elástica y reversible. Ideal para bufandas, bordes y piezas planas.",
+  multiple:"cualquier número de puntos",
+  colors:["#f2e4c8","#c4a265","#8b6844"],
+  preview:"musgo",
+  schema: {
+    cols:6, rows:4,
+    rlHighlight:[],
+    cells: [
+      // todas las celdas con punto revés en hileras pares (RL en musgo = d también, pero visualmente muestra relieve)
+      ...[1,2,3,4].flatMap(r => r%2===0 ? [0,1,2,3,4,5].map(c=>({c,r,type:'dot'})) : [])
+    ]
+  },
+  schemaCaption:"Múltiplo de cualquier cantidad",
+  schemaLegend:[{sym:"•",label:"punto revés"},{sym:"□",label:"punto derecho"}],
+  instructions:[{n:"Todas",t:"d hasta el final."}],
+  note:"Repetir esta hilera indefinidamente.",
+  symbols:[]
+},
+
+{
+  id:3, level:1, title:"Punto elástico 1×1",
+  desc:"Alterna puntos derechos y reveses en cada hilera para crear una tela muy elástica, ideal para puños, cuellos y bordes de prendas.",
+  multiple:"múltiplo de 2 puntos",
+  colors:["#ecdde9","#b8a0b5","#7d5e88"],
+  preview:"elastico1",
+  schema:{
+    cols:6, rows:4,
+    rlHighlight:[1,3],
+    cells:[
+      // D R D R D R en todas las hileras; cols impares (1,3,5) = dot
+      ...[1,2,3,4].flatMap(r=>[1,3,5].map(c=>({c,r,type:'dot'})))
+    ]
+  },
+  schemaCaption:"Múltiplo de 2 puntos",
+  schemaLegend:[{sym:"•",label:"punto revés"},{sym:"□",label:"punto derecho"}],
+  instructions:[{n:"Todas",t:"* 1d, 1r; rep desde * hasta el final."}],
+  note:"Repetir en todas las hileras.",
+  symbols:[]
+},
+
+{
+  id:4, level:1, title:"Punto elástico 2×2",
+  desc:"Grupos de dos puntos derechos y dos reveses producen un elástico más marcado y visual, con mayor cuerpo que el 1×1.",
+  multiple:"múltiplo de 4 puntos",
+  colors:["#daeaf5","#8baec7","#2a6aa8"],
+  preview:"elastico2",
+  schema:{
+    cols:8, rows:4,
+    rlHighlight:[1,3],
+    cells:[
+      ...[1,2,3,4].flatMap(r=>[2,3,6,7].map(c=>({c,r,type:'dot'})))
+    ]
+  },
+  schemaCaption:"Múltiplo de 4 puntos",
+  schemaLegend:[{sym:"•",label:"punto revés"},{sym:"□",label:"punto derecho"}],
+  instructions:[{n:"Todas",t:"* 2d, 2r; rep desde * hasta el final."}],
+  note:"Repetir en todas las hileras.",
+  symbols:[]
+},
+
+/* ── Nivel 2 ── */
+{
+  id:5, level:2, title:"Diseño de cesta",
+  desc:"Trabajando al revés las hileras del revés y quebrando las líneas verticales con grupos de puntos revés en el derecho de labor, un borde simple se transforma en un pequeño diseño de cesta.",
+  multiple:"múltiplo de 6 puntos más 4",
+  colors:["#9FE1CB","#5DCAA5","#1D9E75"],
+  preview:"cesta",
+  // Schema exacto de la imagen: 10 cols (4+6), 8 rows
+  // Dots (•) = punto revés en hileras DL
+  // H1 (DL): (1r,2d) rep + 1r => cols 0,3,6,9 = dot en H1,H5
+  // H3 (DL): 4r,2d rep => cols 0,1,2,3,6,7,8,9 = dot en H3,H7? 
+  // Replicating exactly from image:
+  schema:{
+    cols:10, rows:8,
+    rlHighlight:[1,3,5,7],
+    cells:[
+      // H1: cols 0,3,6,9 = dot (los puntos r de "1r,2d,1r,2d,1r,2d,1r")
+      {c:0,r:1,type:'dot'},{c:3,r:1,type:'dot'},{c:6,r:1,type:'dot'},{c:9,r:1,type:'dot'},
+      // H2 RL: r (blank)
+      // H3: primeros 4 y cada 6: cols 0,1,2,3,6,7,8,9 = dot
+      {c:0,r:3,type:'dot'},{c:1,r:3,type:'dot'},{c:2,r:3,type:'dot'},{c:3,r:3,type:'dot'},
+      {c:6,r:3,type:'dot'},{c:7,r:3,type:'dot'},{c:8,r:3,type:'dot'},{c:9,r:3,type:'dot'},
+      // H4 RL: r (blank)
+      // H5: igual que H1
+      {c:0,r:5,type:'dot'},{c:3,r:5,type:'dot'},{c:6,r:5,type:'dot'},{c:9,r:5,type:'dot'},
+      // H6 RL: blank
+      // H7: (1r,2d,3r) rep => cols 0,3,4,5 y 6+mismo patrón
+      {c:0,r:7,type:'dot'},{c:3,r:7,type:'dot'},{c:4,r:7,type:'dot'},{c:5,r:7,type:'dot'},
+      {c:9,r:7,type:'dot'},
+      // H8 RL: blank
+    ]
+  },
+  schemaCaption:"Múltiplo de 6 puntos más 4",
+  schemaLegend:[{sym:"•",label:"punto revés (en DL)"},{sym:"□",label:"punto derecho / r en RL"}],
+  instructions:[
+    {n:"H1",t:"<b>(DL):</b> (1r, 2d) hasta el último pto, 1r."},
+    {n:"H2",t:"<b>y todas las hileras del RL:</b> r."},
+    {n:"H3",t:"[4r, 2d] hasta los últimos 4 ptos, 4r."},
+    {n:"H5",t:"como la 1.ª hilera."},
+    {n:"H7",t:"(1r, 2d, 3r) hasta los últimos 4 ptos, 1r, 2d, 1r."},
+    {n:"H8",t:"r."},
+  ],
+  note:"Estas 8 hileras forman el diseño.",
+  symbols:[]
+},
+
+{
+  id:6, level:2, title:"Punto semilla",
+  desc:"Alternando derechos y reveses en posiciones opuestas a la hilera anterior se obtiene una textura granulada y compacta, reversible y muy decorativa.",
+  multiple:"múltiplo de 2 puntos más 1",
+  colors:["#f2e4c8","#c4a265","#7a5000"],
+  preview:"semilla",
+  schema:{
+    cols:7, rows:4,
+    rlHighlight:[1,3],
+    // H1 DL: d,r,d,r,d,r,d => dots en cols 1,3,5
+    // H2 RL: r,d,r,d,r,d,r => dots en cols 0,2,4,6
+    cells:[
+      {c:1,r:1,type:'dot'},{c:3,r:1,type:'dot'},{c:5,r:1,type:'dot'},
+      {c:0,r:2,type:'dot'},{c:2,r:2,type:'dot'},{c:4,r:2,type:'dot'},{c:6,r:2,type:'dot'},
+      {c:1,r:3,type:'dot'},{c:3,r:3,type:'dot'},{c:5,r:3,type:'dot'},
+      {c:0,r:4,type:'dot'},{c:2,r:4,type:'dot'},{c:4,r:4,type:'dot'},{c:6,r:4,type:'dot'},
+    ]
+  },
+  schemaCaption:"Múltiplo de 2 puntos más 1",
+  schemaLegend:[{sym:"•",label:"punto revés"},{sym:"□",label:"punto derecho"}],
+  instructions:[{n:"Todas",t:"* 1d, 1r; rep desde * hasta el último pto, 1d. (d sobre r, r sobre d.)"}],
+  note:"Repetir en todas las hileras.",
+  symbols:[]
+},
+
+{
+  id:7, level:2, title:"Punto arroz",
+  desc:"Cuadros alternados de derecho y revés de dos en dos hileras producen una textura de pequeños bloques muy agradable al tacto.",
+  multiple:"múltiplo de 2 puntos",
+  colors:["#ecdde9","#b8a0b5","#7d5e88"],
+  preview:"arroz",
+  schema:{
+    cols:8, rows:4,
+    rlHighlight:[1,3],
+    cells:[
+      // H1,H2: d,r,d,r => dots en cols 1,3,5,7
+      {c:1,r:1,type:'dot'},{c:3,r:1,type:'dot'},{c:5,r:1,type:'dot'},{c:7,r:1,type:'dot'},
+      {c:1,r:2,type:'dot'},{c:3,r:2,type:'dot'},{c:5,r:2,type:'dot'},{c:7,r:2,type:'dot'},
+      // H3,H4: r,d,r,d => dots en cols 0,2,4,6
+      {c:0,r:3,type:'dot'},{c:2,r:3,type:'dot'},{c:4,r:3,type:'dot'},{c:6,r:3,type:'dot'},
+      {c:0,r:4,type:'dot'},{c:2,r:4,type:'dot'},{c:4,r:4,type:'dot'},{c:6,r:4,type:'dot'},
+    ]
+  },
+  schemaCaption:"Múltiplo de 2 puntos",
+  schemaLegend:[{sym:"•",label:"punto revés"},{sym:"□",label:"punto derecho"}],
+  instructions:[
+    {n:"H1",t:"* 1d, 1r; rep desde *."},
+    {n:"H2",t:"* 1d, 1r; rep desde *."},
+    {n:"H3",t:"* 1r, 1d; rep desde *."},
+    {n:"H4",t:"* 1r, 1d; rep desde *."},
+  ],
+  note:"Estas 4 hileras forman el diseño.",
+  symbols:[]
+},
+
+{
+  id:8, level:2, title:"Trenza simple C4D",
+  desc:"Un cruce de 4 puntos al derecho sobre fondo de punto jersey crea una trenza clásica y elegante. Fundamental en el tejido irlandés tipo aran.",
+  multiple:"panel de 6 puntos sobre fondo jersey",
+  colors:["#daeaf5","#8baec7","#4a7fa0"],
+  preview:"trenza",
+  schema:{
+    cols:6, rows:8,
+    rlHighlight:[1,3,5,7],
+    cells:[
+      // Cruce en H3 y H7: cols 1-4 — representado con cable-l/r
+      // H1,H5 DL: 6d (blank)
+      // H3 DL: cruce izq primeros 2, derecho siguientes 2 => cable
+      {c:1,r:3,type:'cable-l'},{c:2,r:3,type:'cable-l'},
+      {c:3,r:3,type:'cable-r'},{c:4,r:3,type:'cable-r'},
+      {c:1,r:7,type:'cable-l'},{c:2,r:7,type:'cable-l'},
+      {c:3,r:7,type:'cable-r'},{c:4,r:7,type:'cable-r'},
+    ]
+  },
+  schemaCaption:"Panel de 6 puntos",
+  schemaLegend:[{sym:"╳",label:"cruce cable (aguja auxiliar)"},{sym:"□",label:"punto derecho"}],
+  instructions:[
+    {n:"H1",t:"<b>(DL):</b> 6d."},
+    {n:"H2",t:"<b>(RL):</b> 6r."},
+    {n:"H3",t:"<b>(cruce):</b> pasar 2 ptos a ag. auxiliar al frente, 2d; luego 2d de la ag. auxiliar; 2d."},
+    {n:"H4",t:"6r."},
+    {n:"H5–H8",t:"repetir H1–H2 dos veces."},
+  ],
+  note:"Estas 8 hileras forman el diseño.",
+  symbols:[{s:"CA",d:"aguja auxiliar al frente (cruce izquierda)"},{s:"CT",d:"aguja auxiliar atrás (cruce derecha)"}]
+},
+
+/* ── Nivel 3 (foto) ── */
+{
+  id:9, level:3, title:"Relieve uniforme",
+  desc:"Aumentos y disminuciones dobles alternados en las hileras del revés producen un bello relieve uniforme. Las hileras del derecho en punto revés dan a las borlas aún más textura.",
+  multiple:"múltiplo de 4 puntos",
+  colors:["#daeaf5","#8baec7","#185FA5"],
+  preview:"relieve",
+  // Exacto de la imagen: 4 cols, 4 rows
+  // H1 DL: r (blank en esquema DL=r = todos blank ¿o dot?)
+  // En el libro la cuadrícula muestra:
+  // H4 (RL): △ en col 0, ▽ en col 2
+  // H2 (RL): ▽ en col 0, △ en col 2
+  schema:{
+    cols:4, rows:4,
+    rlHighlight:[1,3],
+    cells:[
+      // H2 (RL): [(1d,1r,1d) en 1pto, 3pjr] => col0=inc(▽), col1-2-3=dec(△)
+      {c:0,r:2,type:'inc'},
+      {c:1,r:2,type:'dec'},{c:2,r:2,type:'dec'},{c:3,r:2,type:'dec'},
+      // H4 (RL): [3pjr, (1d,1r,1d)] => col0-1-2=dec, col3=inc
+      {c:0,r:4,type:'dec'},{c:1,r:4,type:'dec'},{c:2,r:4,type:'dec'},
+      {c:3,r:4,type:'inc'},
+    ]
+  },
+  schemaCaption:"Múltiplo de 4 puntos",
+  schemaLegend:[
+    {sym:"△",label:"3pjr (3 ptos juntos al revés)"},
+    {sym:"▽",label:"(1d,1r,1d) en 1 punto"},
+    {sym:"□",label:"punto revés (r)"},
+  ],
+  instructions:[
+    {n:"H1",t:"<b>(DL):</b> r."},
+    {n:"H2",t:"[(1d, 1r, 1d) en 1 pto, 3pjr]."},
+    {n:"H3",t:"r."},
+    {n:"H4",t:"[3pjr, (1d, 1r, 1d) en 1 p] hasta el final."},
+  ],
+  note:"Estas 4 hileras forman el diseño.",
+  symbols:[
+    {s:"▲",d:"3pjr — 3 puntos juntos al revés"},
+    {s:"▽",d:"(1d, 1r, 1d) todo en 1 punto"},
+  ]
+},
+
+{
+  id:10, level:3, title:"Chevrones con punto Santa Clara",
+  desc:"Los aumentos y disminuciones uniformes forman chevrones muy definidos, y los cordones de punto Santa Clara hacen más llamativo el efecto. El borde debe estar sobre una hilera del derecho.",
+  multiple:"múltiplo de 13 puntos más 1",
+  colors:["#E6F1FB","#85B7EB","#185FA5"],
+  preview:"chevron",
+  // Esquema exacto de la imagen: 14 cols (13+1), 4 rows
+  // H3 (DL): 1d, aumD, 4d, dsi, 2pjd, 4d, aumI  rep
+  // Símbolos: △△ = aumD+aumI (M derecho e izquierdo), n = dsi+2pjd (doble disminución)
+  schema:{
+    cols:14, rows:4,
+    rlHighlight:[1,3],
+    cells:[
+      // H3: col0=d, col1=aumD(M), cols2-5=d, col6=dsi(/), col7=2pjd(\), cols8-11=d, col12=aumI(M), col13=d (borde)
+      // rep del motivo a 13 pts: col1=inc-r, col6=ssk, col7=k2tog, col12=inc-r
+      {c:1, r:3, type:'inc-r'},
+      {c:6, r:3, type:'ssk'},
+      {c:7, r:3, type:'k2tog'},
+      {c:12,r:3, type:'inc-r'},
+    ]
+  },
+  schemaCaption:"Múltiplo de 13 puntos más 1",
+  schemaLegend:[
+    {sym:"M",label:"aumD/aumI — levantar hebra entre puntos"},
+    {sym:"/",label:"dsi — deslizar, deslizar, tejer juntos"},
+    {sym:"\\",label:"2pjd — 2 puntos juntos al derecho"},
+    {sym:"□",label:"punto derecho"},
+  ],
+  instructions:[
+    {n:"H1",t:"<b>(DL):</b> d."},
+    {n:"H2",t:"d."},
+    {n:"H3",t:"[1d, 1aumD, 4d, dsi, 2pjd, 4d, 1aumI] hasta el último punto, 1d."},
+    {n:"H4",t:"d."},
+  ],
+  note:"Las hileras 3-4 forman el diseño.",
+  symbols:[
+    {s:"aumD",d:"aumento derecha — levantar hebra entre puntos"},
+    {s:"dsi",d:"deslizar, deslizar, tejer juntos al derecho"},
+  ]
+},
+
+{
+  id:11, level:3, title:"Punto brioche",
+  desc:"Técnica que combina deslizados con hebra sobre puntos revés para crear una tela esponjosa y voluminosa de acanalado muy pronunciado.",
+  multiple:"múltiplo de 2 puntos",
+  colors:["#f2e4c8","#c4a265","#7a5000"],
+  preview:"brioche",
+  schema:{
+    cols:6, rows:4,
+    rlHighlight:[1,3],
+    cells:[
+      // Cols pares = brk (broche derecho), cols impares = brsl (deslizado con hsal)
+      {c:0,r:1,type:'brk'},{c:1,r:1,type:'brsl'},{c:2,r:1,type:'brk'},{c:3,r:1,type:'brsl'},{c:4,r:1,type:'brk'},{c:5,r:1,type:'brsl'},
+      {c:0,r:2,type:'brsl'},{c:1,r:2,type:'brk'},{c:2,r:2,type:'brsl'},{c:3,r:2,type:'brk'},{c:4,r:2,type:'brsl'},{c:5,r:2,type:'brk'},
+      {c:0,r:3,type:'brk'},{c:1,r:3,type:'brsl'},{c:2,r:3,type:'brk'},{c:3,r:3,type:'brsl'},{c:4,r:3,type:'brk'},{c:5,r:3,type:'brsl'},
+      {c:0,r:4,type:'brsl'},{c:1,r:4,type:'brk'},{c:2,r:4,type:'brsl'},{c:3,r:4,type:'brk'},{c:4,r:4,type:'brsl'},{c:5,r:4,type:'brk'},
+    ]
+  },
+  schemaCaption:"Múltiplo de 2 puntos",
+  schemaLegend:[
+    {sym:"b",label:"brk — broche derecho (pto + hebra juntos)"},
+    {sym:"–○",label:"brsl — deslizar con hebra"},
+  ],
+  instructions:[
+    {n:"Set-up",t:"<b>(preparación):</b> * 1r, hsal, 1des con hsal; rep * hasta el final."},
+    {n:"H1",t:"* brr (r + hsal juntos), hsal, 1des con hsal; rep *."},
+    {n:"H2",t:"* hsal, 1des con hsal, brd (d + hsal juntos); rep *."},
+  ],
+  note:"Repetir H1 y H2 para continuar el diseño.",
+  symbols:[
+    {s:"brr",d:"broche revés: pto + hebra acumulada al revés"},
+    {s:"brd",d:"broche derecho: pto + hebra acumulada al derecho"},
+    {s:"hsal",d:"hebra sobre la aguja + deslizar punto"},
+  ]
+},
+
+{
+  id:12, level:3, title:"Encaje de hojas",
+  desc:"Patrón calado con aumentos y disminuciones estratégicas que forman delicadas hojas. Requiere concentración pero el resultado es elegante y delicado.",
+  multiple:"múltiplo de 10 puntos más 1",
+  colors:["#e8f2ed","#7a9e8e","#3d6b5a"],
+  preview:"encaje",
+  schema:{
+    cols:11, rows:8,
+    rlHighlight:[1,3,5,7],
+    cells:[
+      // H1: 1d, yo, 3d, 3pjd, 3d, yo (cols: 0=d, 1=yo, 2-4=d, 5=dbl-dec, 6-8=d, 9=yo, 10=d)
+      {c:1,r:1,type:'yo'},{c:5,r:1,type:'dbl-dec'},{c:9,r:1,type:'yo'},
+      // H3: 1d, 1d, yo, 2d, 3pjd, 2d, yo, 1d
+      {c:2,r:3,type:'yo'},{c:5,r:3,type:'dbl-dec'},{c:8,r:3,type:'yo'},
+      // H5
+      {c:3,r:5,type:'yo'},{c:5,r:5,type:'dbl-dec'},{c:7,r:5,type:'yo'},
+      // H7: 1d,3d,yo,3pjd,yo,3d
+      {c:4,r:7,type:'yo'},{c:5,r:7,type:'dbl-dec'},{c:6,r:7,type:'yo'},
+    ]
+  },
+  schemaCaption:"Múltiplo de 10 puntos más 1",
+  schemaLegend:[
+    {sym:"○",label:"yo — hebra sobre la aguja (aumento)"},
+    {sym:"⋀",label:"3pjd — doble disminución central"},
+    {sym:"□",label:"punto derecho"},
+  ],
+  instructions:[
+    {n:"H1",t:"<b>(DL):</b> * 1d, hsal, 3d, 3pjd, 3d, hsal; rep * hasta último pto, 1d."},
+    {n:"H2",t:"r."},
+    {n:"H3",t:"* 1d, 1d, hsal, 2d, 3pjd, 2d, hsal, 1d; rep * hasta último pto, 1d."},
+    {n:"H4",t:"r."},
+    {n:"H5",t:"* 1d, 2d, hsal, 1d, 3pjd, 1d, hsal, 2d; rep * hasta último pto, 1d."},
+    {n:"H6",t:"r."},
+    {n:"H7",t:"* 1d, 3d, hsal, 3pjd, hsal, 3d; rep * hasta último pto, 1d."},
+    {n:"H8",t:"r."},
+  ],
+  note:"Estas 8 hileras forman el motivo de hoja.",
+  symbols:[
+    {s:"○",d:"hsal — hebra sobre la aguja (aumento calado)"},
+    {s:"⋀",d:"3pjd — 3 puntos juntos (doble disminución central)"},
+  ]
+},
+];
+
+/* ── Preview SVG textures ── */
+function renderPreview(type, colors) {
+  const [c1,c2,c3] = colors;
+  const svgs = {
+    jersey:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:15},(_,r)=>Array.from({length:20},(_,c)=>`<ellipse cx="${c*15+7}" cy="${r*10+5}" rx="6" ry="3.5" fill="${r%2?c2:c3}" opacity="0.45"/>`).join('')).join('')}</svg>`,
+    musgo:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:15},(_,r)=>Array.from({length:20},(_,c)=>`<rect x="${c*15}" y="${r*10}" width="14" height="9" fill="${(r+c)%2?c2:c3}" opacity="0.55" rx="1"/>`).join('')).join('')}</svg>`,
+    elastico1:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:20},(_,c)=>`<rect x="${c*15+(c%2?3:5)}" y="0" width="${c%2?8:4}" height="155" fill="${c%2?c2:c3}" opacity="0.5" rx="1"/>`).join('')}</svg>`,
+    elastico2:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:10},(_,c)=>`<rect x="${c*30+(c%2?2:8)}" y="0" width="${c%2?18:8}" height="155" fill="${c%2?c2:c3}" opacity="0.5" rx="1"/>`).join('')}</svg>`,
+    cesta:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="bk" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="${c1}"/><rect y="12" width="24" height="12" fill="${c2}"/><rect x="0" y="4" width="12" height="4" fill="${c3}" opacity="0.35"/><rect x="12" y="16" width="12" height="4" fill="${c3}" opacity="0.35"/></pattern></defs><rect width="300" height="155" fill="url(#bk)"/></svg>`,
+    semilla:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:15},(_,r)=>Array.from({length:20},(_,c)=>`<rect x="${c*15+(r%2?0:7)}" y="${r*10}" width="7" height="9" fill="${c3}" opacity="0.4" rx="1"/>`).join('')).join('')}</svg>`,
+    arroz:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:8},(_,r)=>Array.from({length:10},(_,c)=>`<rect x="${c*30+(r<2||r>5?0:15)}" y="${r*20}" width="14" height="18" fill="${c3}" opacity="${r%4<2?0.4:0.25}" rx="2"/>`).join('')).join('')}</svg>`,
+    trenza:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:5},(_,i)=>`<path d="M${55+i*50},0 Q${50+i*50},38 ${65+i*50},77 Q${80+i*50},116 ${55+i*50},155" stroke="${c2}" stroke-width="9" fill="none" stroke-linecap="round" opacity="0.65"/><path d="M${65+i*50},0 Q${70+i*50},38 ${55+i*50},77 Q${40+i*50},116 ${65+i*50},155" stroke="${c3}" stroke-width="9" fill="none" stroke-linecap="round" opacity="0.65"/>`).join('')}</svg>`,
+    relieve:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:4},(_,r)=>Array.from({length:7},(_,c)=>`<ellipse cx="${c*40+20+(r%2?20:0)}" cy="${r*38+22}" rx="15" ry="11" fill="${(r+c)%2?c2:c3}" opacity="0.6"/>`).join('')).join('')}</svg>`,
+    chevron:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${[0,1,2,3].map(i=>`<polyline points="${Array.from({length:12},(_,x)=>`${x*28},${78+(x%2?-28:28)+i*18}`).join(' ')}" fill="none" stroke="${i%2?c2:c3}" stroke-width="${7-i*1.2}" opacity="0.75"/>`).join('')}</svg>`,
+    brioche:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:15},(_,c)=>`<rect x="${c*20}" y="0" width="${c%2?13:7}" height="155" fill="${c%2?c2:c3}" opacity="0.5" rx="2"/>`).join('')}${Array.from({length:15},(_,r)=>Array.from({length:8},(_,c)=>`<ellipse cx="${c*40+10}" cy="${r*10+5}" rx="8" ry="3" fill="${c3}" opacity="0.18"/>`).join('')).join('')}</svg>`,
+    encaje:`<svg viewBox="0 0 300 155" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="155" fill="${c1}"/>${Array.from({length:4},(_,r)=>Array.from({length:6},(_,c)=>`<ellipse cx="${c*50+25}" cy="${r*38+20}" rx="8" ry="13" fill="none" stroke="${c2}" stroke-width="1.5" opacity="0.7"/><circle cx="${c*50+25}" cy="${r*38+13}" r="3" fill="${c3}" opacity="0.5"/><line x1="${c*50+25}" y1="${r*38+28}" x2="${c*50+25}" y2="${r*38+36}" stroke="${c2}" stroke-width="1" opacity="0.5"/>`).join('')).join('')}</svg>`,
+  };
+  return svgs[type] || svgs.jersey;
+}
+
+/* ── Build card HTML ── */
+function buildCard(p) {
+  const favs = JSON.parse(localStorage.getItem('favs')||'[]');
+  const faved = favs.includes(p.title);
+  const lvlLabel = {1:'Nivel 1 — fácil',2:'Nivel 2 — intermedio',3:'Nivel 3 — avanzado'};
+
+  // Schema SVG
+  const schemaHtml = `
+    <div class="acc-item">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        Cuadrícula / esquema
+        <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="acc-body">
+        <div class="schema-wrap">
+          ${svgSchema(p.schema)}
+          <p class="schema-caption">${p.schemaCaption}</p>
+          <div class="schema-legend">
+            ${(p.schemaLegend||[]).map(l=>`
+              <div class="schema-legend-item">
+                <span style="font-size:12px;font-weight:600;color:#3d6b5a;">${l.sym}</span>
+                <span>${l.label}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  const symbolsHtml = p.symbols.length ? `
+    <div class="acc-item">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        Símbolos específicos
+        <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="acc-body">
+        <div class="sym-grid">
+          ${p.symbols.map(s=>`<div class="sym-box">${s.s}</div><div class="sym-lbl">${s.d}</div>`).join('')}
+        </div>
+      </div>
+    </div>` : '';
+
+  return `
+  <div class="card" data-level="${p.level}" data-title="${p.title}">
+    <div class="card-preview">
+      ${renderPreview(p.preview, p.colors)}
+      <span class="level-badge level-${p.level}">${lvlLabel[p.level]}</span>
+      <button class="fav-btn${faved?' active':''}" title="Marcar favorito" onclick="toggleFav(event,'${p.title}')">
+        ${faved?'★':'☆'}
+      </button>
+    </div>
+    <div class="card-body">
+      <p class="card-title">${p.title}</p>
+      <p class="card-desc">${p.desc}</p>
+      <div class="card-meta"><div class="meta-chip">↔ ${p.multiple}</div></div>
+      <div class="yarn-colors">${p.colors.map(c=>`<div class="swatch" style="background:${c}" title="${c}"></div>`).join('')}</div>
+      <div class="accordion" style="margin-top:.9rem">
+        ${schemaHtml}
+        <div class="acc-item">
+          <div class="acc-header" onclick="toggleAcc(this)">
+            Instrucciones por hilera
+            <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="acc-body">
+            <ul class="inst-list">
+              ${p.instructions.map(i=>`<li class="inst-row"><span class="inst-n">${i.n}</span><span class="inst-t">${i.t}</span></li>`).join('')}
+            </ul>
+            <div class="inst-note">${p.note}</div>
+          </div>
+        </div>
+        ${symbolsHtml}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── Render grid ── */
+function render(filter) {
+  const grid = document.getElementById('grid');
+  const favs = JSON.parse(localStorage.getItem('favs')||'[]');
+  let list = patterns;
+  if (filter==='fav') list = patterns.filter(p=>favs.includes(p.title));
+  else if (filter!=='all') list = patterns.filter(p=>p.level===+filter);
+  if (!list.length) {
+    grid.innerHTML='<div class="empty-msg">No hay patrones en esta categoría.</div>';
+  } else {
+    grid.innerHTML = list.map(buildCard).join('');
+  }
+}
+
+function toggleAcc(header) {
+  header.classList.toggle('open');
+  header.nextElementSibling.classList.toggle('open');
+}
+
+function toggleFav(event, title) {
+  event.stopPropagation();
+  let favs = JSON.parse(localStorage.getItem('favs')||'[]');
+  const btn = event.currentTarget;
+  if (favs.includes(title)) {
+    favs = favs.filter(f=>f!==title);
+    btn.classList.remove('active'); btn.textContent='☆';
+  } else {
+    favs.push(title);
+    btn.classList.add('active'); btn.textContent='★';
+  }
+  localStorage.setItem('favs', JSON.stringify(favs));
+  const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+  if (activeFilter==='fav') render('fav');
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render(btn.dataset.filter);
+  });
+});
+
+render('all');
+</script>
+</body>
+</html>
